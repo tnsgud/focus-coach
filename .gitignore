@@ -1,0 +1,6 @@
+.dev.vars
+.wrangler/
+node_modules/
+.idea/
+.DS_Store
+extension/config.js

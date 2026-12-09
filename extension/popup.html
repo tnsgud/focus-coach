@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 300px; margin: 0; padding: 14px; font: 13px/1.5 system-ui, sans-serif; color: #1f2328; }
+  h1 { font-size: 14px; margin: 0 0 10px; }
+  input, select, button { font: inherit; width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 3px 0; }
+  button { cursor: pointer; }
+  .row { display: flex; gap: 6px; } .row > * { flex: 1; }
+  .muted { color: #667; font-size: 12px; }
+  #status { margin: 8px 0; padding: 6px 8px; background: #f3f4f6; border-radius: 4px; }
+  label { display: block; margin-top: 8px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>딴짓 감지 포커스 코치</h1>
+
+<form id="taskForm">
+  <input id="task" placeholder="예: Next.js 미들웨어 인증 로직 수정" maxlength="200" required>
+  <div class="row"><button>할 일 등록/교체</button><button type="button" id="done">완료</button></div>
+  <div class="muted" id="hint" hidden>너무 모호하면 판단이 부정확해요. 무엇을 어느 파일에서 하는지 적어보세요.</div>
+</form>
+<div id="status"></div>
+<div id="exc" class="muted"></div>
+<label>알림 기준 시간 (분)<input id="sustain" type="number" min="1" max="120"></label>
+<label>말투<select id="tone"><option value="polite">정중</option><option value="friend">친구</option></select></label>
+
+<button type="button" id="diag" class="muted" style="margin-top:10px">진단 / 알림 테스트</button>
+<pre id="diagOut" class="muted" style="white-space:pre-wrap;word-break:break-all"></pre>
+
+<script type="module" src="popup.js"></script>
+</body>
+</html>

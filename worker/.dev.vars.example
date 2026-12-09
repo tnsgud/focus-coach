@@ -1,0 +1,2 @@
+APP_SECRET=<openssl rand -hex 24 로 만든 값>
+TYPESAFE_API_KEY=<TypeSafe API 키>
