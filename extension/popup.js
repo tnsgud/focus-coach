@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS, MIN, initialTimer } from './timer.js';
+import { dayStats, toCsv, startOfDay } from './stats.js';
 
 const $ = (id) => document.getElementById(id);
 const ls = chrome.storage.local;
@@ -22,9 +23,14 @@ function renderExc(list) {
 }
 
 async function render() {
-  const { task, settings, timer, exceptions } = await ls.get(['task', 'settings', 'timer', 'exceptions']);
+  const { task, settings, timer, exceptions, log, alerts } = await ls.get(['task', 'settings', 'timer', 'exceptions', 'log', 'alerts']);
   renderExc(exceptions || []);
   const s = { ...DEFAULT_SETTINGS, ...settings };
+  const d = dayStats(log, alerts, s.threshold, Date.now());
+  const rate = d.returnRate == null ? '-' : Math.round(d.returnRate * 100) + '%';
+  $('stats').textContent =
+    `알림 ${d.alerts}회 (돌아갈게 ${d.back} · 이건 일이야 ${d.isWork} · 무시 ${d.ignored})\n` +
+    `10분 내 복귀 ${d.returned}회 · 복귀율 ${rate}\n딴짓 ${d.distractMin}분 · 집중 ${d.focusMin}분 (지금 페이지 제외)`;
   if (document.activeElement !== $('sustain')) $('sustain').value = s.sustain_min;
   $('tone').value = s.tone;
   if (task && document.activeElement !== $('task')) $('task').value = task.title;
@@ -66,6 +72,18 @@ $('sustain').onchange = async () => {
 $('tone').onchange = async () => {
   const { settings } = await ls.get('settings');
   await ls.set({ settings: { ...DEFAULT_SETTINGS, ...settings, tone: $('tone').value } });
+};
+
+// downloads 권한 없이 <a download>로 저장한다
+$('csv').onclick = async () => {
+  const { log, alerts } = await ls.get(['log', 'alerts']);
+  const today = $('range').value === 'today';
+  const url = URL.createObjectURL(new Blob([toCsv(log, alerts, today ? startOfDay(Date.now()) : 0)], { type: 'text/csv' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `focus-coach-${today ? new Date().toLocaleDateString('sv') : 'all'}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 };
 
 // 진단: Aside 등에서 알림이 안 뜰 때 원인 확인용

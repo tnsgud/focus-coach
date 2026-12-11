@@ -27,6 +27,10 @@
 <label>알림 기준 시간 (분)<input id="sustain" type="number" min="1" max="120"></label>
 <label>말투<select id="tone"><option value="polite">정중</option><option value="friend">친구</option></select></label>
 
+<label>오늘 통계</label>
+<div id="stats" class="muted" style="white-space:pre-line"></div>
+<div class="row"><select id="range"><option value="today">오늘</option><option value="all">전체 기간</option></select><button type="button" id="csv">CSV 내보내기</button></div>
+
 <button type="button" id="diag" class="muted" style="margin-top:10px">진단 / 알림 테스트</button>
 <pre id="diagOut" class="muted" style="white-space:pre-wrap;word-break:break-all"></pre>
 
