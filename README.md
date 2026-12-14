@@ -42,6 +42,75 @@
 
 ---
 
+## 설치 및 실행
+
+Chrome 웹 스토어에 올린 확장이 아니라서, 소스를 받아 직접 불러와야 합니다. 판단 서버(Worker)는 직접 배포해야 하며, 로컬에서 띄워 써도 됩니다.
+
+### 준비물
+
+- Chrome (또는 Chromium 계열 브라우저)
+- Node.js 18 이상, Cloudflare 계정
+- [TypeSafe](https://typesafe.ai) API 키 (Jev 호출용)
+
+### 1. Worker 배포
+
+```bash
+git clone https://github.com/tnsgud/focus-coach.git
+cd focus-coach/worker
+npx wrangler login
+npx wrangler deploy
+```
+
+배포가 끝나면 `https://focus-coach.<계정>.workers.dev` 주소가 나옵니다. 이어서 시크릿 두 개를 등록합니다.
+
+```bash
+openssl rand -hex 24                  # 공유 키로 쓸 값을 만든다 (확장 설정에도 같은 값을 넣는다)
+npx wrangler secret put APP_SECRET    # 위에서 만든 값
+npx wrangler secret put TYPESAFE_API_KEY
+```
+
+로컬에서만 쓰려면 `npx wrangler dev`로 띄우고, `worker/.dev.vars.example`을 `worker/.dev.vars`로 복사해 값을 채웁니다.
+
+### 2. 확장 설정
+
+```bash
+cd ../extension
+cp config.example.js config.js
+```
+
+`config.js`를 열어 두 값을 바꿉니다.
+
+- `API`: 위에서 나온 Worker 주소
+- `APP_SECRET`: Worker에 등록한 것과 같은 값
+
+그리고 `manifest.json`의 `host_permissions`도 같은 Worker 주소로 바꿉니다.
+
+### 3. 확장 불러오기
+
+1. 주소창에 `chrome://extensions`를 열고 오른쪽 위 **개발자 모드**를 켭니다.
+2. **압축해제된 확장 프로그램을 로드합니다**를 눌러 `extension/` 폴더를 선택합니다.
+3. 툴바의 퍼즐 아이콘에서 확장을 고정해 두면 팝업을 바로 열 수 있습니다.
+
+### 4. 사용
+
+1. 팝업에 할 일을 한 줄로 적고 **할 일 등록/교체**를 누릅니다. 구체적일수록 판단이 정확합니다. (예: `Next.js 미들웨어 인증 로직 수정`)
+2. 평소처럼 브라우저를 씁니다. 할 일과 무관한 활동이 기준 시간(기본 10분) 넘게 이어지면 알림이 뜹니다.
+3. 알림에서 **돌아갈게** 또는 **이건 일이야**를 누릅니다. 이건 일이야를 누른 사이트는 그 할 일 동안 다시 알리지 않고, 팝업에서 해제할 수 있습니다.
+4. 팝업에서 알림 기준 시간과 말투(정중/친구)를 바꿀 수 있습니다.
+
+알림이 안 뜨면 팝업 아래 **진단 / 알림 테스트** 버튼으로 알림 권한과 서비스 워커 상태를 확인하세요. 시험해 보려면 알림 기준 시간을 1분으로 줄이고 `youtube.com/shorts`를 열어 두면 됩니다.
+
+### 테스트
+
+Node.js가 있으면 아래로 단위 테스트를 돌릴 수 있습니다. (Jev 호출은 가짜로 대체)
+
+```bash
+node extension/timer.test.mjs
+node worker/test.mjs
+```
+
+---
+
 ## 2. 진행 상황
 
 > 마지막 업데이트: 2026-12-09
