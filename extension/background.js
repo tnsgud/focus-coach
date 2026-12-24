@@ -1,7 +1,7 @@
 // MV3 서비스 워커. 언제든 종료되므로 메모리에 상태를 두지 않고 모두 chrome.storage.local에 둔다.
 import { API, APP_SECRET } from './config.js';
 import { DEFAULT_SETTINGS, MIN, COOLDOWN_MIN, initialTimer, observe, tick, react, resolveReturns } from './timer.js';
-import { DISTRACT, WORK, EXCLUDED, matchRule } from './rules.js';
+import { DISTRACT, WORK, EXCLUDED, matchRule, pageKey } from './rules.js';
 import { pickMessage } from './messages.js';
 
 const DEBOUNCE_MS = 3000; // 이 시간 이상 머문 뒤에만 판단 (초기값)
@@ -89,18 +89,18 @@ async function classify(tab, task, cache, exceptions) {
   } catch {}
   if (!u || !/^https?:$/.test(u.protocol) || tab.incognito || matchRule(EXCLUDED, u)) return neutral('neutral');
   const domain = u.hostname.replace(/^www\./, '');
-  const clean = u.origin + u.pathname;
+  const key = pageKey(u);
   let p;
   if (exceptions.includes(domain)) p = 0;
   else if (matchRule(DISTRACT, u)) p = 1;
   else if (matchRule(WORK, u)) p = 0;
-  else if (cache[clean]) p = cache[clean].p;
+  else if (cache[key]) p = cache[key].p;
   else {
-    p = await judge(task, clean, tab.title);
+    p = await judge(task, u.origin + u.pathname, tab.title);
     if (p == null) return null;
-    cache[clean] = { p, ts: Date.now() };
+    cache[key] = { p, ts: Date.now() };
   }
-  return { key: clean, domain, p, real: true };
+  return { key, domain, p, real: true };
 }
 
 const setReaction = (alerts, ts, reaction, now) =>
