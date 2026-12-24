@@ -1,5 +1,5 @@
 // 무상태 Worker: POST /judge 하나. 상태는 확장(chrome.storage.local)에 있다.
-// 로그인은 없다. 공개 URL이라 TypeSafe 키 소모를 막는 공유 키(APP_SECRET)만 확인한다.
+// 로그인은 없다. 공개 URL이라 Workers AI 사용량 소모를 막는 공유 키(APP_SECRET)만 확인한다.
 const enc = new TextEncoder();
 const json = (o, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
@@ -12,41 +12,38 @@ async function judge(req, env) {
     return json({ error: 'bad_request' }, 400);
   }
   const state = { task: b.task.slice(0, 200), page: { url: b.url.slice(0, 500), title: b.title.slice(0, 300) } };
-  let r;
+  let a;
   try {
-    r = await fetch('https://api.typesafe.ai/v1/systemone', {
-      method: 'POST',
-      headers: { authorization: `Bearer ${env.TYPESAFE_API_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model: 'jev-latest',
-        state,
-        questions: {
-          related: {
-            type: 'noul',
-            instructions: 'Is the web page `page` related to the work described in `task`?',
-            criteria: {
-              true: 'The page is something a person doing `task` would plausibly open while working on it',
-              false: 'The page has nothing to do with `task`',
-            },
-          },
-          work: {
-            type: 'noul',
-            instructions:
-              'Is the web page `page` educational or professional content (documentation, tutorials, lectures, technical articles, work tools)?',
-          },
-          fun: {
-            type: 'noul',
-            instructions:
-              'Is the web page `page` mainly entertainment or casual social browsing (memes, vlogs, streaming, community feeds, games, celebrity news)?',
+    const r = await env.AI.run('@cf/cloudflare/clef', {
+      model: 'clef',
+      state,
+      questions: {
+        related: {
+          type: 'noul',
+          instructions: 'Is the web page `page` related to the work described in `task`?',
+          criteria: {
+            true: 'The page is something a person doing `task` would plausibly open while working on it',
+            false: 'The page has nothing to do with `task`',
           },
         },
-      }),
+        work: {
+          type: 'noul',
+          instructions:
+            'Is the web page `page` educational or professional content (documentation, tutorials, lectures, technical articles, work tools)?',
+        },
+        fun: {
+          type: 'noul',
+          instructions:
+            'Is the web page `page` mainly entertainment or casual social browsing (memes, vlogs, streaming, community feeds, games, celebrity news)?',
+        },
+      },
     });
-  } catch {
-    return json({ error: 'upstream_unreachable' }, 502);
+    a = r.answers;
+  } catch (e) {
+    // 무료 한도 초과도 여기로 온다. 확장은 502면 판단을 건너뛴다.
+    console.error('clef', e);
+    return json({ error: 'upstream_error' }, 502);
   }
-  if (!r.ok) return json({ error: 'upstream_error', status: r.status }, 502);
-  const a = (await r.json()).answers;
   const p_related = a.related.noul;
   const p_work = a.work.noul;
   const p_fun = a.fun.noul;

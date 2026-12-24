@@ -19,8 +19,8 @@
 1. **활동 감지**: 탭 전환, URL·제목 변경(쇼츠 넘김 포함), 창 전환이 일어날 때마다 활동 구간을 기록합니다.
 2. **관련성 판단**
    - 확실한 딴짓(쇼츠, SNS 피드)과 확실한 업무(GitHub, localhost, 문서 사이트)는 규칙으로 먼저 거릅니다.
-   - 유튜브 롱폼처럼 애매한 페이지는 **Jev**(TypeSafe AI의 판단 모델)가 "지금 할 일과 관련 있는지"를 확률로 판단합니다.
-   - 같은 URL은 이전 판단 결과를 재사용합니다.
+   - 유튜브 롱폼처럼 애매한 페이지는 **Clef**(Cloudflare의 판단 모델)가 "지금 할 일과 관련 있는지"를 확률로 판단합니다.
+   - 같은 URL은 이전 판단 결과를 재사용합니다. 유튜브는 영상마다 따로 판단합니다.
 3. **알림**: 딴짓으로 판단된 활동이 연속으로 기준 시간(기본 10분, 팝업에서 조절)을 넘으면 알림을 띄웁니다.
    - 문구는 템플릿에 할 일만 넣어 "지금 하던 `{할 일}` 이어서 해 볼까요?"처럼 묻는 톤으로 보여줍니다.
    - 버튼은 **[돌아갈게]** / **[이건 일이야]** 두 개뿐입니다.
@@ -37,7 +37,7 @@
 | 영역 | 사용 기술 |
 |---|---|
 | 확장 프로그램 | Chrome Extension (Manifest V3), 순수 JavaScript (번들러 없음) |
-| 판단 API | Cloudflare Workers → TypeSafe Jev API (`jev-latest`) |
+| 판단 API | Cloudflare Workers → Workers AI Clef (`@cf/cloudflare/clef`) |
 | 저장 | `chrome.storage` (MVP에서는 로컬 저장만) |
 
 ---
@@ -49,8 +49,7 @@ Chrome 웹 스토어에 올린 확장이 아니라서, 소스를 받아 직접 �
 ### 준비물
 
 - Chrome (또는 Chromium 계열 브라우저)
-- Node.js 18 이상, Cloudflare 계정
-- [TypeSafe](https://typesafe.ai) API 키 (Jev 호출용)
+- Node.js 18 이상, Cloudflare 계정 (Clef는 Workers AI로 호출하므로 별도 API 키가 필요 없습니다)
 
 ### 1. Worker 배포
 
@@ -61,13 +60,11 @@ npx wrangler login
 npx wrangler deploy
 ```
 
-배포가 끝나면 `https://focus-coach.<계정>.workers.dev` 주소가 나옵니다. 이어서 시크릿 두 개를 등록합니다.
+배포가 끝나면 `https://focus-coach.<계정>.workers.dev` 주소가 나옵니다. 이어서 시크릿을 등록합니다.
 
 ```bash
 openssl rand -hex 24                  # 공유 키로 쓸 값을 만든다 (확장 설정에도 같은 값을 넣는다)
-npx wrangler secret put APP_SECRET    # 위에서 만든 값
-npx wrangler secret put TYPESAFE_API_KEY
-```
+npx wrangler secret put APP_SECRET    # 위에서 만든 값```
 
 로컬에서만 쓰려면 `npx wrangler dev`로 띄우고, `worker/.dev.vars.example`을 `worker/.dev.vars`로 복사해 값을 채웁니다.
 
@@ -102,9 +99,10 @@ cp config.example.js config.js
 
 ### 테스트
 
-Node.js가 있으면 아래로 단위 테스트를 돌릴 수 있습니다. (Jev 호출은 가짜로 대체)
+Node.js가 있으면 아래로 단위 테스트를 돌릴 수 있습니다. (Clef 호출은 가짜로 대체)
 
 ```bash
+node extension/rules.test.mjs
 node extension/timer.test.mjs
 node extension/stats.test.mjs
 node worker/test.mjs
@@ -123,11 +121,11 @@ node worker/test.mjs
   - 1분 폴링 대신 탭/URL 변경 이벤트 기반 감지
   - 딴짓 연속 누적 시간으로 알림 판단 (평균·슬라이딩 윈도우는 일단 미사용)
   - 딴짓 사이트끼리 이동하면 타이머 누적, 관련 활동이 2분 이상 이어지면 초기화
-  - MVP에서는 LLM과 로그인을 빼고, 판단은 Jev, 알림 문구는 템플릿으로 단순화
+  - MVP에서는 LLM과 로그인을 빼고, 판단은 전용 모델(처음엔 Jev, 지금은 Clef), 알림 문구는 템플릿으로 단순화
 - [x] 탭 이벤트 감지 및 활동 구간 기록 (탭·URL·제목·창 전환, 자리 비움, 1분 알람, 3초 디바운스)
 - [x] 규칙 기반 1차 필터 (확실한 딴짓 / 확실한 업무 / 제외 도메인) + URL 판단 캐시
 - [x] 딴짓 누적 타이머 + 알림 (버튼 2개, 30분 쿨다운, 연속 무시 3회 시 중단)
-- [x] Cloudflare Worker `/judge` + Jev 연결 (질문 3개를 한 요청으로, 공유 키 인증)
+- [x] Cloudflare Worker `/judge` + Clef 연결 (질문 3개를 한 요청으로, 공유 키 인증)
 - [x] [이건 일이야] 예외 처리 및 오탐 기록, [돌아갈게] 후 10분 내 복귀 여부 기록
 - [x] 팝업: 할 일 입력, 딴짓 누적 상태, 말투 프리셋(정중/친구), 알림 기준 시간, 예외 사이트 해제, 진단
 - [x] 팝업: 오늘 통계(알림·복귀율·딴짓/집중 시간) 및 CSV 내보내기(오늘/전체 기간)
@@ -137,7 +135,7 @@ node worker/test.mjs
 
 - [ ] Arc, 웨일 등 Chromium 파생 브라우저에서 알림 버튼 동작 확인 (안 되면 페이지 내 토스트로 대체)
 - [ ] 2주 실사용 검증 (오탐률, 복귀율, 지속 사용 일수)
-- [ ] 딴짓 확률 계산식·임계값(0.8) 검증, Jev 호출량·비용 확인
+- [ ] 딴짓 확률 계산식·임계값(0.8) 검증, Clef 호출량·비용 확인
 
 ### 다음 단계
 
