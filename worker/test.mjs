@@ -1,8 +1,8 @@
-// 실행: node test.mjs  (Jev는 fetch 스텁으로 대체)
+// 실행: node test.mjs  (Clef는 env.AI 스텁으로 대체)
 import assert from 'node:assert/strict';
 import worker from './src/index.js';
 
-const env = { APP_SECRET: 'shared-key', TYPESAFE_API_KEY: 'k' };
+const env = { APP_SECRET: 'shared-key', AI: {} };
 const call = (path, body, key) =>
   worker.fetch(
     new Request('http://x' + path, {
@@ -22,22 +22,24 @@ assert.equal((await call('/login', body, 'shared-key')).status, 404);
 // 잘못된 입력 → 400
 assert.equal((await call('/judge', { task: '', url: 'u', title: '' }, 'shared-key')).status, 400);
 
-// Jev 스텁
-globalThis.fetch = async (url, init) => {
-  assert.equal(url, 'https://api.typesafe.ai/v1/systemone');
-  const q = JSON.parse(init.body).questions;
-  assert.deepEqual(Object.keys(q), ['related', 'work', 'fun']);
-  return new Response(
-    JSON.stringify({ answers: { related: { noul: 0.1 }, work: { noul: 0.2 }, fun: { noul: 0.9 } } }),
-  );
+// Clef 스텁
+env.AI.run = async (model, input) => {
+  assert.equal(model, '@cf/cloudflare/clef');
+  assert.equal(input.model, 'clef');
+  assert.equal(input.state.page.title, body.title);
+  assert.deepEqual(Object.keys(input.questions), ['related', 'work', 'fun']);
+  return { answers: { related: { noul: 0.1 }, work: { noul: 0.2 }, fun: { noul: 0.9 } } };
 };
 let r = await call('/judge', body, 'shared-key');
 const j = await r.json();
 assert.equal(r.status, 200);
 assert.ok(Math.abs(j.p_distract - 0.9 * 0.9) < 1e-9);
 
-// Jev 실패 → 502
-globalThis.fetch = async () => new Response('x', { status: 500 });
+// Clef 실패(한도 초과 등) → 502
+console.error = () => {};
+env.AI.run = async () => {
+  throw new Error('x');
+};
 assert.equal((await call('/judge', body, 'shared-key')).status, 502);
 
 console.log('worker ok');

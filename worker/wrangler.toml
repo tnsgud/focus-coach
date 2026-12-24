@@ -2,5 +2,9 @@ name = "focus-coach"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
+# 판단 모델 Clef 호출용 (Workers AI)
+[ai]
+binding = "AI"
+
 # secrets (wrangler secret put <NAME>), 로컬은 .dev.vars:
-#   APP_SECRET (확장 config.js의 APP_SECRET과 같은 값), TYPESAFE_API_KEY
+#   APP_SECRET (확장 config.js의 APP_SECRET과 같은 값)
