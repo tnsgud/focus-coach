@@ -105,6 +105,7 @@ Node.js가 있으면 아래로 단위 테스트를 돌릴 수 있습니다. (Cle
 node extension/rules.test.mjs
 node extension/timer.test.mjs
 node extension/stats.test.mjs
+node extension/streak.test.mjs
 node worker/test.mjs
 ```
 
@@ -112,7 +113,7 @@ node worker/test.mjs
 
 ## 2. 진행 상황
 
-> 마지막 업데이트: 2026-12-14
+> 마지막 업데이트: 2026-12-28
 
 ### ✅ 지금 되는 것
 
@@ -129,7 +130,8 @@ node worker/test.mjs
 - [x] [이건 일이야] 예외 처리 및 오탐 기록, [돌아갈게] 후 10분 내 복귀 여부 기록
 - [x] 팝업: 할 일 입력, 딴짓 누적 상태, 말투 프리셋(정중/친구), 알림 기준 시간, 예외 사이트 해제, 진단
 - [x] 팝업: 오늘 통계(알림·복귀율·딴짓/집중 시간) 및 CSV 내보내기(오늘/전체 기간)
-- [x] 타이머·통계·Worker 단위 테스트
+- [x] 팝업: 스트릭 (하루 집중 25분 달성 연속 일수, 7일에 하루는 쉬어도 유지)
+- [x] 타이머·통계·스트릭·Worker 단위 테스트
 
 ### 🚧 아직 안 되는 것
 

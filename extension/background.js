@@ -3,12 +3,13 @@ import { API, APP_SECRET } from './config.js';
 import { DEFAULT_SETTINGS, MIN, COOLDOWN_MIN, initialTimer, observe, tick, react, resolveReturns } from './timer.js';
 import { DISTRACT, WORK, EXCLUDED, matchRule, pageKey } from './rules.js';
 import { pickMessage } from './messages.js';
+import { addTime } from './streak.js';
 
 const DEBOUNCE_MS = 3000; // 이 시간 이상 머문 뒤에만 판단 (초기값)
 const ASK_TASK_MIN = 30;
 const LOG_KEEP_MS = 7 * 24 * 3600 * 1000;
 const LOG_MAX = 5000;
-const KEYS = ['task', 'settings', 'timer', 'cache', 'exceptions', 'log', 'alerts', 'pendingAlert', 'lastAsk'];
+const KEYS = ['task', 'settings', 'timer', 'cache', 'exceptions', 'log', 'alerts', 'pendingAlert', 'lastAsk', 'days', 'lastSeen'];
 const ls = chrome.storage.local;
 
 // 이벤트/알람/알림 처리를 한 줄로 세워 storage 경합을 막는다.
@@ -170,7 +171,10 @@ async function handle() {
   }
 
   log = log.filter((e) => e.ts > now - LOG_KEEP_MS).slice(-LOG_MAX);
-  await ls.set({ timer: t, alerts, cache, log, pendingAlert: pending });
+  // 스트릭용 집계: 직전 활동에 지난 시간을 더하고, 지금 활동을 다음 번 기준으로 남긴다
+  const days = addTime(st.days || {}, st.lastSeen, now, s.threshold);
+  const lastSeen = { ts: now, p: c?.real ? c.p : null };
+  await ls.set({ timer: t, alerts, cache, log, pendingAlert: pending, days, lastSeen });
 }
 
 async function reactTo(id, kind) {
