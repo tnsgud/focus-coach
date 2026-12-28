@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>집중 기록</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666; --line: #e7e7e7;
+    --l0: #efefef; --l1: #6fbf7f; --l2: #3fa055; --l3: #1f7a38; --l4: #0b5224;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c; --line: #303030;
+      --l0: #2a2a2a; --l1: #23703a; --l2: #2f9150; --l3: #4cb868; --l4: #8ae3a0;
+    }
+  }
+  body { margin: 0; padding: 32px 16px; background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, sans-serif; }
+  main { max-width: 580px; margin: 0 auto; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+  h1 { font-size: 18px; margin: 0 0 16px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 24px; }
+  .stats dt { color: var(--ink-2); font-size: 12px; }
+  .stats dd { margin: 0; font-size: 22px; font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  #cal { display: grid; grid-template-columns: 24px repeat(26, 16px); grid-template-rows: 18px repeat(7, 16px); gap: 3px; width: max-content; padding: 2px; }
+  #cal span { font-size: 11px; line-height: 16px; color: var(--ink-2); white-space: nowrap; }
+  .cell { width: 16px; height: 16px; border-radius: 3px; }
+  #cal .cell:hover, #cal .today { outline: 1.5px solid var(--ink); }
+  .l0 { background: var(--l0); } .l1 { background: var(--l1); } .l2 { background: var(--l2); }
+  .l3 { background: var(--l3); } .l4 { background: var(--l4); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; font-size: 12px; color: var(--ink-2); }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .legend .cell { width: 12px; height: 12px; }
+  .note { color: var(--ink-2); font-size: 12px; margin: 12px 0 0; }
+  #tip { position: fixed; pointer-events: none; padding: 5px 9px; border-radius: 4px; background: var(--ink); color: var(--surface); font-size: 12px; white-space: nowrap; }
+  #tip b { margin-right: 6px; }
+  details { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+  summary { cursor: pointer; }
+  table { width: 100%; margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: right; }
+  th { color: var(--ink-2); font-size: 12px; font-weight: normal; }
+  th:first-child, td:first-child { text-align: left; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>집중 기록</h1>
+  <dl class="stats">
+    <div><dt>연속 달성</dt><dd id="streak"></dd></div>
+    <div><dt>오늘 집중</dt><dd id="today"></dd></div>
+    <div><dt>달성한 날</dt><dd id="hits"></dd></div>
+  </dl>
+
+  <div class="scroll"><div id="cal" role="img" aria-label="최근 26주 날짜별 집중 시간. 값은 아래 표에서 볼 수 있습니다."></div></div>
+  <div class="legend">
+    <span><i class="cell l0"></i>기록 없음</span>
+    <span><i class="cell l1"></i>25분 미만</span>
+    <span><i class="cell l2"></i>25분 이상 (달성)</span>
+    <span><i class="cell l3"></i>1시간 이상</span>
+    <span><i class="cell l4"></i>2시간 이상</span>
+  </div>
+  <p class="note">7일에 하루는 쉬어도 연속 기록이 유지됩니다. 브라우저 밖에서 일한 시간은 세지 않습니다.</p>
+
+  <details>
+    <summary>표로 보기</summary>
+    <table><thead><tr><th>날짜</th><th>집중</th><th>딴짓</th></tr></thead><tbody id="rows"></tbody></table>
+  </details>
+</main>
+<div id="tip" hidden></div>
+<script type="module" src="history.js"></script>
+</body>
+</html>

@@ -25,6 +25,25 @@ export function addTime(days, last, now, threshold) {
 
 export const focusMin = (days, ts) => Math.floor((days[dayKey(ts)]?.focus || 0) / 60);
 
+// 잔디 색 단계: 0 없음, 1 목표 미달, 2 목표 달성, 3 1시간 이상, 4 2시간 이상
+export const level = (min) => (min >= 120 ? 4 : min >= 60 ? 3 : min >= GOAL_MIN ? 2 : min >= 1 ? 1 : 0);
+
+// 이번 주를 마지막 열로 하는 [주][요일(일~토)] 배열. 아직 오지 않은 날은 null.
+export function calendar(days, now, weeks) {
+  const today = dayKey(now);
+  const d = new Date(now);
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() - d.getDay() - (weeks - 1) * 7);
+  return Array.from({ length: weeks }, () =>
+    Array.from({ length: 7 }, () => {
+      const key = dayKey(d);
+      const min = focusMin(days, d);
+      d.setDate(d.getDate() + 1);
+      return key > today ? null : { key, min, level: level(min) };
+    }),
+  );
+}
+
 // 달성한 날의 수를 센다 (휴식일은 유지만 하고 세지 않는다). 오늘 미달성은 아직 끊긴 게 아니다.
 export function streak(days, now, goalMin = GOAL_MIN) {
   const d = new Date(now);
