@@ -1,12 +1,13 @@
 import { DEFAULT_SETTINGS, MIN, initialTimer } from './timer.js';
 import { dayStats, toCsv, startOfDay } from './stats.js';
+import { GOAL_MIN, focusMin, streak } from './streak.js';
 
 const $ = (id) => document.getElementById(id);
 const ls = chrome.storage.local;
 const VAGUE = /^(공부|작업|일|업무|개발)$/;
 
 // 할 일이 바뀌면 타이머, 판단 캐시, 예외를 비운다 (관련성은 할 일마다 다르다)
-const resetFor = (task) => ls.set({ task, timer: initialTimer(), cache: {}, exceptions: [], pendingAlert: null });
+const resetFor = (task) => ls.set({ task, timer: initialTimer(), cache: {}, exceptions: [], pendingAlert: null, lastSeen: null });
 
 function renderExc(list) {
   $('exc').replaceChildren(...(list.length ? ['일로 처리한 사이트: '] : []), ...list.map((d) => {
@@ -23,8 +24,11 @@ function renderExc(list) {
 }
 
 async function render() {
-  const { task, settings, timer, exceptions, log, alerts } = await ls.get(['task', 'settings', 'timer', 'exceptions', 'log', 'alerts']);
+  const { task, settings, timer, exceptions, log, alerts, days = {} } = await ls.get(['task', 'settings', 'timer', 'exceptions', 'log', 'alerts', 'days']);
   renderExc(exceptions || []);
+  const now = Date.now();
+  const today = focusMin(days, now);
+  $('streak').textContent = `🔥 ${streak(days, now)}일 연속 · 오늘 ${today}/${GOAL_MIN}분${today >= GOAL_MIN ? ' 달성' : ''}`;
   const s = { ...DEFAULT_SETTINGS, ...settings };
   const d = dayStats(log, alerts, s.threshold, Date.now());
   const rate = d.returnRate == null ? '-' : Math.round(d.returnRate * 100) + '%';
