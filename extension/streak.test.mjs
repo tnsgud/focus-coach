@@ -1,6 +1,6 @@
 // 실행: node streak.test.mjs
 import assert from 'node:assert/strict';
-import { addTime, dayKey, focusMin, streak } from './streak.js';
+import { addTime, calendar, dayKey, focusMin, level, streak } from './streak.js';
 
 const now = new Date('2026-12-28T15:00:00').getTime();
 const SEC = 1000;
@@ -44,5 +44,17 @@ assert.equal(count('OxOOOOOxO'), 6); // 6일 간격으로 빠짐: 끊김
 // 5. 화면 표시용 분은 내림: 목표 직전에 25분으로 보이지 않게
 assert.equal(focusMin({ '2026-12-28': { focus: 1499, distract: 0 } }, now), 24);
 assert.equal(focusMin({}, now), 0);
+
+// 6. 잔디 색 단계 경계
+assert.deepEqual([0, 1, 24, 25, 59, 60, 119, 120].map(level), [0, 1, 1, 2, 2, 3, 3, 4]);
+
+// 7. 달력: 일요일 시작, 이번 주가 마지막 열, 미래는 null (2026-12-28은 월요일)
+const cal = calendar({ '2026-12-28': { focus: 1500, distract: 0 } }, now, 26);
+assert.equal(cal.length, 26);
+assert.ok(cal.every((w) => w.length === 7));
+assert.equal(cal[0][0].key, '2026-07-05');
+assert.equal(cal[25][0].key, '2026-12-27');
+assert.deepEqual(cal[25][1], { key: '2026-12-28', min: 25, level: 2 });
+assert.deepEqual(cal[25].slice(2), [null, null, null, null, null]);
 
 console.log('streak ok');
